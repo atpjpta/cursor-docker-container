@@ -12,10 +12,13 @@ This repo has only been tested so far with the debian `cursor_2.5.17_amd64.deb`.
 
 # Building
 
+```bash
 docker build -t cursor-sandbox:v0 .
+```
 
 # Running
 
+```bash
 chmod +x run.sh
 ./run.sh -v /path/to/your/repo
-
+```
