@@ -47,7 +47,18 @@ RUN echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu \
 # Patch the Chrome wrapper script to always append --no-sandbox. If you just try to run chrome
 # without this, the built-in chrome sandbox settings will conflict w/ how docker sandboxes
 # things and it will crash as soon as it opens.
-RUN sed -i 's|exec -a "$0" "$HERE/chrome" "$@"|exec -a "$0" "$HERE/chrome" "$@" --no-sandbox|' /opt/google/chrome/google-chrome
+# Also point Crashpad at a writable /tmp dir: recent Chrome requires a valid crash-dump
+# database, and without one the bundled crashpad handler aborts ('--database is required')
+# and takes Chrome down with it before the login window can appear.
+RUN sed -i 's|exec -a "$0" "$HERE/chrome" "$@"|exec -a "$0" "$HERE/chrome" "$@" --no-sandbox --crash-dumps-dir=/tmp/chrome-crash|' /opt/google/chrome/google-chrome
+
+# Docker auto-creates the parent of a bind-mount target (~/.config/Cursor, mounted in run.sh)
+# as root, which leaves ~/.config unwritable for the 'ubuntu' user. Cursor is unaffected
+# because it only writes inside the mounted Cursor/ subdir, but Google Chrome cannot create
+# its profile (~/.config/google-chrome), so the login browser silently fails to launch.
+# Pre-creating these as 'ubuntu' means Docker finds them already present and leaves them alone.
+RUN mkdir -p /home/ubuntu/.config /home/ubuntu/.cache \
+    && chown -R ubuntu:ubuntu /home/ubuntu/.config /home/ubuntu/.cache
 
 # Set Chrome as the default browser for xdg-open
 RUN update-alternatives --set x-www-browser /usr/bin/google-chrome-stable
